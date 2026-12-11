@@ -135,7 +135,13 @@ func (l Line) SVG() string {
 			if i != n-1 && n-1-i < step/2+1 && i != 0 {
 				continue // keep the last label clear of its neighbour
 			}
-			c.Append(text(xAt(i), h-8, l.Labels[i], "middle"))
+			anchor := "middle"
+			if i == n-1 && n > 1 {
+				anchor = "end"
+			} else if i == 0 && n > 1 {
+				anchor = "start"
+			}
+			c.Append(text(xAt(i), h-8, l.Labels[i], anchor))
 		}
 	}
 	// Legend along the top.
@@ -193,8 +199,8 @@ func (b Bars) SVG() string {
 			labelW = 7 * len(s)
 		}
 	}
-	if labelW > w/3 {
-		labelW = w / 3
+	if labelW > w/2 {
+		labelW = w / 2
 	}
 	left := labelW + 12
 	valueW := 90

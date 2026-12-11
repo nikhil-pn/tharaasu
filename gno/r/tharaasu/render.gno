@@ -130,13 +130,13 @@ func weigh(unit, as, ap, bs, bp string) string {
 	b.WriteString(input("shop", "text", "Shop or app, e.g. Zepto", ""))
 	b.WriteString(input("city", "text", "City", ""))
 	b.WriteString(input("product", "text", "Product, e.g. Relish curry cut", ""))
-	b.WriteString(`<gno-input name="unit" type="text" value="` + attr(unit) + `" readonly="true" />` + "\n")
+	b.WriteString(`<gno-input name="unit" type="text" placeholder="Unit" value="` + attr(unit) + `" readonly="true" />` + "\n")
 	b.WriteString(input("currency", "text", "Currency code, e.g. INR, USD, EUR", "INR"))
-	b.WriteString(`<gno-input name="smallSize" type="number" value="` + strconv.FormatInt(v.Small.Size, 10) + `" readonly="true" />` + "\n")
-	b.WriteString(`<gno-input name="smallPrice" type="text" value="` + money(v.Small.Price) + `" readonly="true" />` + "\n")
+	b.WriteString(`<gno-input name="smallSize" type="number" placeholder="Small pack size" value="` + strconv.FormatInt(v.Small.Size, 10) + `" readonly="true" />` + "\n")
+	b.WriteString(`<gno-input name="smallPrice" type="text" placeholder="Small pack price" value="` + money(v.Small.Price) + `" readonly="true" />` + "\n")
 	b.WriteString(input("smallMrp", "text", "Small pack printed MRP (optional)", ""))
-	b.WriteString(`<gno-input name="bigSize" type="number" value="` + strconv.FormatInt(v.Big.Size, 10) + `" readonly="true" />` + "\n")
-	b.WriteString(`<gno-input name="bigPrice" type="text" value="` + money(v.Big.Price) + `" readonly="true" />` + "\n")
+	b.WriteString(`<gno-input name="bigSize" type="number" placeholder="Big pack size" value="` + strconv.FormatInt(v.Big.Size, 10) + `" readonly="true" />` + "\n")
+	b.WriteString(`<gno-input name="bigPrice" type="text" placeholder="Big pack price" value="` + money(v.Big.Price) + `" readonly="true" />` + "\n")
 	b.WriteString(input("bigMrp", "text", "Big pack printed MRP (optional)", ""))
 	b.WriteString("</gno-form>\n\n")
 	b.WriteString("*Filing locks a small storage deposit and needs a gno.land wallet such as Adena. [Weigh another pair](" + realmPath + ":weigh)*\n")
@@ -186,7 +186,7 @@ func casePage(c *Case) string {
 	}
 	b.WriteString("Seen the same shelf? Record what the two packs cost now:\n\n")
 	b.WriteString("<gno-form exec=\"Confirm\">\n")
-	b.WriteString(`<gno-input name="id" type="number" value="` + id + `" readonly="true" />` + "\n")
+	b.WriteString(`<gno-input name="id" type="number" placeholder="Case number" value="` + id + `" readonly="true" />` + "\n")
 	b.WriteString(input("smallPrice", "text", "Small pack price now", ""))
 	b.WriteString(input("bigPrice", "text", "Big pack price now", ""))
 	b.WriteString("</gno-form>\n")
@@ -216,7 +216,7 @@ func caseTable(offset, count int) string {
 		return "No cases yet.\n"
 	}
 	var b strings.Builder
-	b.WriteString("| Case | Product | Where | Verdict | Extra per unit | Confirmed |\n|---|---|---|---|---|---|\n")
+	b.WriteString("| # | Product | Where | Verdict | Extra per unit | Confirmations |\n|---|---|---|---|---|---|\n")
 	cases.ReverseIterateByOffset(offset, count, func(_ string, v any) bool {
 		c := v.(*Case)
 		extra := "-"
@@ -304,7 +304,7 @@ func trapShareChart() string {
 	values := []int64{}
 	colors := []string{}
 	for _, e := range evidence {
-		labels = append(labels, short(e.Product)+" ("+e.Shop+")")
+		labels = append(labels, short(e.Product)+", "+strings.TrimPrefix(e.Shop, "Swiggy "))
 		values = append(values, int64(e.TrapPolls)*10000/int64(e.Polls))
 		if e.TrapPolls*20 < e.Polls {
 			colors = append(colors, "#059669")
