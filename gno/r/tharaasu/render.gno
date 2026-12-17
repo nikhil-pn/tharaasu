@@ -394,8 +394,8 @@ func short(s string) string {
 	return s
 }
 
-func symbol(cur string) string {
-	switch cur {
+func symbol(code string) string {
+	switch code {
 	case "INR", "":
 		return "₹"
 	case "USD":
@@ -405,7 +405,7 @@ func symbol(cur string) string {
 	case "GBP":
 		return "£"
 	}
-	return cur + " "
+	return code + " "
 }
 
 func money(v int64) string { return unitprice.FormatMoney(v, "") }
