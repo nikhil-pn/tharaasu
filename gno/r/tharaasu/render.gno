@@ -58,7 +58,10 @@ func home() string {
 			"[See case 1](" + realmPath + ":case/1) · [all evidence](" + realmPath + ":evidence)\n\n")
 	}
 
+	b.WriteString("**" + strconv.Itoa(cases.Size()) + " cases on record · " + strconv.Itoa(totalConfirms()) + " confirmations · built from " +
+		strconv.Itoa(totalPolls()) + " real price checks**\n\n")
 	b.WriteString("## Weigh two packs\n\n")
+	b.WriteString("No typing needed: [weigh Relish chicken breast, 500 g at ₹269 vs 900 g at ₹538 →](" + realmPath + ":weigh?unit=g&as=500&ap=269&bs=900&bp=538)\n\n")
 	b.WriteString(weighForm("g", "", "", "", ""))
 
 	b.WriteString("\n## Latest cases\n\n")
@@ -408,3 +411,20 @@ func symbol(cur string) string {
 func money(v int64) string { return unitprice.FormatMoney(v, "") }
 
 func attr(s string) string { return chart.Escape(s) }
+
+func totalConfirms() int {
+	n := 0
+	cases.Iterate("", "", func(_ string, v interface{}) bool {
+		n += len(v.(*Case).Confirms)
+		return false
+	})
+	return n
+}
+
+func totalPolls() int {
+	n := 0
+	for _, e := range evidence {
+		n += e.Polls
+	}
+	return n
+}

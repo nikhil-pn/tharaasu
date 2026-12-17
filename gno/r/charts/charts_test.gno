@@ -22,3 +22,10 @@ func TestPages(t *testing.T) {
 		}
 	}
 }
+
+func TestTharaasuPage(t *testing.T) {
+	out := Render("tharaasu")
+	if !strings.Contains(out, "GetVerdict") || !strings.Contains(out, "5 of 5 cases") {
+		t.Fatalf("cross-realm page missing content:\n%s", out)
+	}
+}

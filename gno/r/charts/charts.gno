@@ -16,6 +16,7 @@ import (
 
 	"gno.land/p/g10maemtvm2pzr6c78q8zdpk45uxy9kgcmlwy3uh/chart/v0"
 	"gno.land/p/moul/realmpath/v0"
+	"gno.land/r/g10maemtvm2pzr6c78q8zdpk45uxy9kgcmlwy3uh/tharaasu"
 )
 
 const (
@@ -61,6 +62,8 @@ func Render(path string) string {
 		}
 		img := chart.Bars{Labels: labels, Values: vs, Highlight: -1}.Render("bar chart")
 		return page("Bar chart", img+"\n\n"+snippet("chart.Bars{Labels: []string{...}, Values: []int64{"+q.Get("v")+"}, Highlight: -1}.Render(\"alt\")"), barsForm(q.Get("labels"), q.Get("v")))
+	case "tharaasu":
+		return tharaasuPage()
 	case "spark":
 		vs, err := numbers(q.Get("v"))
 		if err != "" {
@@ -89,6 +92,7 @@ func manual() string {
 	b.WriteString("- [Two lines](" + self + ":line?a=3,5,4,8,7&b=2,2,6,7,9)\n")
 	b.WriteString("- [Bars](" + self + ":bars?labels=tea,coffee,water&v=12,30,55)\n")
 	b.WriteString("- [Sparkline](" + self + ":spark?v=5,3,6,9,8,11)\n\n")
+	b.WriteString("- [Live from another realm](" + self + ":tharaasu): this realm imports Tharaasu and charts its cases\n\n")
 	b.WriteString("## Used by\n\n- [Tharaasu](/r/g10maemtvm2pzr6c78q8zdpk45uxy9kgcmlwy3uh/tharaasu), a court for supermarket pack traps.\n\n")
 	b.WriteString("Limits: up to " + strconv.Itoa(maxPoints) + " points per series here; render cost grows with points, so keep pages to a few dozen charts.\n")
 	return b.String()
@@ -151,4 +155,30 @@ func clip(s string, n int) string {
 		return s[:n]
 	}
 	return s
+}
+
+// tharaasuPage reads another realm's public functions and charts them:
+// how much more per unit the big pack cost in every trap case on record.
+func tharaasuPage() string {
+	labels := []string{}
+	vals := []int64{}
+	n := tharaasu.Count()
+	for id := 1; id <= n && len(vals) < 40; id++ {
+		kind, bps, ok := tharaasu.GetVerdict(id)
+		if !ok || kind == "fair" || bps <= 0 {
+			continue
+		}
+		labels = append(labels, "case "+strconv.Itoa(id)+" ("+kind+")")
+		vals = append(vals, bps)
+	}
+	body := "This page lives in a different realm. It imports `r/.../tharaasu` and calls `Count()` and `GetVerdict(id)` at render time, so it updates the moment a new case is filed.\n\n"
+	if len(vals) == 0 {
+		return page("Tharaasu traps", body+"No trap cases on record yet.", "")
+	}
+	img := chart.Bars{Labels: labels, Values: vals, Highlight: -1, Format: func(v int64) string {
+		return "+" + strconv.FormatInt(v/100, 10) + "." + strconv.FormatInt((v%100)/10, 10) + "%"
+	}}.Render("extra cost per unit of the big pack, per trap case")
+	return "# Tharaasu traps\n\n[chart manual](" + self + ") / tharaasu\n\n" + body +
+		"**How much more per unit the big pack cost**, " + strconv.Itoa(len(vals)) + " of " + strconv.Itoa(n) + " cases:\n\n" + img +
+		"\n\n```go\nimport \"gno.land/r/g10maemtvm2pzr6c78q8zdpk45uxy9kgcmlwy3uh/tharaasu\"\n\nkind, extraBps, ok := tharaasu.GetVerdict(id)\n```\n"
 }
