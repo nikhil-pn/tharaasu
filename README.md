@@ -10,7 +10,11 @@ pure function anyone can read on chain, and every case is a permanent, numbered 
 - **File** the case with one form, and it gets a number and a verdict.
 - **Confirm** someone else's case by reading the same shelf. Agreements and disagreements are both kept and shown, never averaged.
 
-> Live on the Onyx testnet: `gno.land/r/g10maemtvm2pzr6c78q8zdpk45uxy9kgcmlwy3uh/tharaasu` *(link added after deploy)*
+> **Live on the Onyx testnet:** [onyx.testnets.gno.land/r/g10maemtvm2pzr6c78q8zdpk45uxy9kgcmlwy3uh/tharaasu](https://onyx.testnets.gno.land/r/g10maemtvm2pzr6c78q8zdpk45uxy9kgcmlwy3uh/tharaasu)
+>
+> One click to a verdict: [weigh two packs](https://onyx.testnets.gno.land/r/g10maemtvm2pzr6c78q8zdpk45uxy9kgcmlwy3uh/tharaasu:weigh?unit=g&as=500&ap=269&bs=900&bp=538) · [case 1](https://onyx.testnets.gno.land/r/g10maemtvm2pzr6c78q8zdpk45uxy9kgcmlwy3uh/tharaasu:case/1) · [evidence](https://onyx.testnets.gno.land/r/g10maemtvm2pzr6c78q8zdpk45uxy9kgcmlwy3uh/tharaasu:evidence) · [the rule](https://onyx.testnets.gno.land/r/g10maemtvm2pzr6c78q8zdpk45uxy9kgcmlwy3uh/tharaasu:rules) · [another realm reading Tharaasu](https://onyx.testnets.gno.land/r/g10maemtvm2pzr6c78q8zdpk45uxy9kgcmlwy3uh/charts:tharaasu)
+
+![Case 1 on gnoweb: the scale, the verdict and both packs](docs/images/case1.png)
 
 ## Why
 
@@ -37,7 +41,26 @@ The five clearest pairs are opened as cases 1 to 5, with weekly charts of what e
 
 `…` = `g10maemtvm2pzr6c78q8zdpk45uxy9kgcmlwy3uh`
 
-## Try it (after deploy)
+## Use it from your realm
+
+```go
+import (
+	"gno.land/p/g10maemtvm2pzr6c78q8zdpk45uxy9kgcmlwy3uh/unitprice/v0"
+	"gno.land/r/g10maemtvm2pzr6c78q8zdpk45uxy9kgcmlwy3uh/tharaasu"
+)
+
+v, err := unitprice.Judge(
+	unitprice.Pack{Size: 1000, Unit: unitprice.Gram, Price: 26800},
+	unitprice.Pack{Size: 1500, Unit: unitprice.Gram, Price: 43500},
+) // v.Kind == "trap", v.ExtraBps == 820
+kind, extraBps, ok := tharaasu.GetVerdict(1)
+```
+
+[`r/…/charts:tharaasu`](https://onyx.testnets.gno.land/r/g10maemtvm2pzr6c78q8zdpk45uxy9kgcmlwy3uh/charts:tharaasu) does exactly this live: it imports the Tharaasu realm and charts every trap case.
+
+![Another realm charting Tharaasu's cases](docs/images/cross-realm.png)
+
+## Try it
 
 1. Open the realm in gnoweb and weigh two packs from your kitchen: sizes in grams, millilitres or pieces; prices as printed.
 2. If it's a trap, or not, fill in shop, city and product and press **Submit (File Function)** with [Adena](https://adena.app).
