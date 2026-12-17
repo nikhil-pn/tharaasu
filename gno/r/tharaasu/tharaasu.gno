@@ -14,6 +14,7 @@ package tharaasu
 
 import (
 	"chain"
+	"chain/runtime"
 	"strconv"
 	"strings"
 	"time"
@@ -45,6 +46,12 @@ type Case struct {
 	Seen     string // date the shelf was read, if different (seed cases)
 	Evidence int    // index into evidence + 1; 0 = none
 	Confirms []Confirmation
+
+	Bounty     int64 // unspent ugnot held for this case
+	Funded     int64 // all ugnot ever added
+	LastActive int64 // block of the last fund, confirm or reward
+	Fundings   []Funding
+	Payments   []Payment
 }
 
 // Confirmation is a second reading of the same shelf by another address.
@@ -52,7 +59,9 @@ type Confirmation struct {
 	By         address
 	SmallPrice int64
 	BigPrice   int64
-	Agrees     bool // both prices match the filing exactly
+	Agrees     bool   // both prices match the filing exactly
+	Kind       string // the rule re-run on this reading: trap kinds or fair
+	ExtraBps   int64  // extra per unit for the big pack at this reading
 	Date       string
 }
 
@@ -153,8 +162,42 @@ func Confirm(cur realm, id int, smallPrice, bigPrice string) {
 	}
 	sp, bp := mustMoney(smallPrice), mustMoney(bigPrice)
 	agrees := sp == c.Verdict.Small.Price && bp == c.Verdict.Big.Price
-	c.Confirms = append(c.Confirms, Confirmation{By: by, SmallPrice: sp, BigPrice: bp, Agrees: agrees, Date: today()})
-	chain.Emit("CaseConfirmed", "id", strconv.Itoa(id), "agrees", strconv.FormatBool(agrees))
+	small, big := c.Verdict.Small, c.Verdict.Big
+	small.Price, big.Price = sp, bp
+	if small.MRP > 0 && small.MRP < sp || big.MRP > 0 && big.MRP < bp {
+		small.MRP, big.MRP = 0, 0 // a price above the old MRP means the MRP changed: judge on the selling price only
+	}
+	v, err := unitprice.Judge(small, big)
+	if err != nil {
+		panic(err.Error())
+	}
+	c.LastActive = runtime.ChainHeight()
+	c.Confirms = append(c.Confirms, Confirmation{
+		By: by, SmallPrice: sp, BigPrice: bp, Agrees: agrees,
+		Kind: v.Kind, ExtraBps: v.ExtraBps, Date: today(),
+	})
+	chain.Emit("CaseConfirmed",
+		"id", strconv.Itoa(id),
+		"agrees", strconv.FormatBool(agrees),
+		"verdict", v.Kind,
+		"extraBps", strconv.FormatInt(v.ExtraBps, 10),
+	)
+}
+
+// Standing re-reads a case through its confirmations: how many later
+// readings still found the big pack the worse deal.
+func Standing(id int) (stillTrap, readings int, ok bool) {
+	v := cases.Get(key(id))
+	if v == nil {
+		return 0, 0, false
+	}
+	for _, x := range v.(*Case).Confirms {
+		readings++
+		if x.Kind != unitprice.Fair {
+			stillTrap++
+		}
+	}
+	return stillTrap, readings, true
 }
 
 // GetVerdict lets other realms read a case's verdict: kind and extra basis points.

@@ -10,7 +10,7 @@ import (
 )
 
 const (
-	realmPath = "/r/g10maemtvm2pzr6c78q8zdpk45uxy9kgcmlwy3uh/tharaasu"
+	realmPath = "/r/g10maemtvm2pzr6c78q8zdpk45uxy9kgcmlwy3uh/tharaasu/v2"
 	rulePath  = "/p/g10maemtvm2pzr6c78q8zdpk45uxy9kgcmlwy3uh/unitprice/v0$source&file=unitprice.gno"
 	ruleLine  = "#L67" // func Judge in unitprice.gno: update if that file changes
 	pageSize  = 20
@@ -35,6 +35,11 @@ func Render(path string) string {
 	case p == "weigh":
 		q := req.Query
 		return weigh(q.Get("unit"), q.Get("as"), q.Get("ap"), q.Get("bs"), q.Get("bp"))
+	case p == "shelf":
+		q := req.Query
+		return shelf(q.Get("unit"), q.Get("sizes"), q.Get("prices"), q.Get("cur"))
+	case p == "shops":
+		return shopsPage()
 	case p == "evidence":
 		return evidencePage()
 	case p == "rules":
@@ -60,13 +65,14 @@ func home() string {
 
 	b.WriteString("**" + strconv.Itoa(cases.Size()) + " cases on record · " + strconv.Itoa(totalConfirms()) + " confirmations · built from " +
 		strconv.Itoa(totalPolls()) + " real price checks**\n\n")
-	b.WriteString("## Weigh two packs\n\n")
+	b.WriteString("## Weigh a pack, or a whole shelf\n\n")
+	b.WriteString("Standing in a shop with four sizes of the same rice? [Rank the whole shelf](" + realmPath + ":shelf?unit=g&sizes=1000,5000,10000,25000&prices=92,455,930,2380) by price per kg, and see every trap on it.\n\n")
 	b.WriteString("No typing needed: [weigh Relish chicken breast, 500 g at ₹269 vs 900 g at ₹538 →](" + realmPath + ":weigh?unit=g&as=500&ap=269&bs=900&bp=538)\n\n")
 	b.WriteString(weighForm("g", "", "", "", ""))
 
 	b.WriteString("\n## Latest cases\n\n")
 	b.WriteString(caseTable(0, 8))
-	b.WriteString("\n[All cases](" + realmPath + ":cases) · [How a verdict is made](" + realmPath + ":rules) · [Evidence from four months of price checks](" + realmPath + ":evidence)\n\n")
+	b.WriteString("\n[All cases](" + realmPath + ":cases) · [Shops](" + realmPath + ":shops) · [How a verdict is made](" + realmPath + ":rules) · [Evidence from four months of price checks](" + realmPath + ":evidence)\n\n")
 
 	b.WriteString("## How often the big pack lost\n\n")
 	b.WriteString(trapShareChart())
@@ -176,18 +182,25 @@ func casePage(c *Case) string {
 	if len(c.Confirms) == 0 {
 		b.WriteString("None yet.\n\n")
 	} else {
-		b.WriteString("| By | Small | Big | Matches the filing | Date |\n|---|---|---|---|---|\n")
+		still, n, _ := Standing(c.ID)
+		b.WriteString("**" + standingText(c.Verdict.IsTrap(), still, n) + "**\n\n")
+		b.WriteString("| By | Small | Big | Same prices as filed | Verdict on this reading | Date |\n|---|---|---|---|---|---|\n")
 		for _, x := range c.Confirms {
 			m := "yes"
 			if !x.Agrees {
-				m = "**no**"
+				m = "no"
+			}
+			now := kindLabel(x.Kind)
+			if x.Kind != unitprice.Fair {
+				now += " +" + unitprice.PercentText(x.ExtraBps)
 			}
 			b.WriteString("| `" + x.By.String() + "` | " + unitprice.FormatMoney(x.SmallPrice, symbol(c.Currency)) + " | " +
-				unitprice.FormatMoney(x.BigPrice, symbol(c.Currency)) + " | " + m + " | " + x.Date + " |\n")
+				unitprice.FormatMoney(x.BigPrice, symbol(c.Currency)) + " | " + m + " | " + now + " | " + x.Date + " |\n")
 		}
 		b.WriteString("\n*A confirmation is an address, not a person: read them as testimony, not proof.*\n\n")
 	}
-	b.WriteString("Seen the same shelf? Record what the two packs cost now:\n\n")
+	b.WriteString(bountySection(c))
+	b.WriteString("Seen the same shelf? Record what the two packs cost now. The rule is run again on your prices, so a case can be upheld or overturned:\n\n")
 	b.WriteString("<gno-form exec=\"Confirm\">\n")
 	b.WriteString(`<gno-input name="id" type="number" placeholder="Case number" value="` + id + `" readonly="true" />` + "\n")
 	b.WriteString(input("smallPrice", "text", "Small pack price now", ""))
@@ -219,22 +232,17 @@ func caseTable(offset, count int) string {
 		return "No cases yet.\n"
 	}
 	var b strings.Builder
-	b.WriteString("| # | Product | Where | Verdict | Extra per unit | Confirmations |\n|---|---|---|---|---|---|\n")
+	b.WriteString("| # | Product | Where | Verdict | Extra per unit | Later readings |\n|---|---|---|---|---|---|\n")
 	cases.ReverseIterateByOffset(offset, count, func(_ string, v any) bool {
 		c := v.(*Case)
 		extra := "-"
 		if c.Verdict.IsTrap() {
 			extra = "+" + unitprice.PercentText(c.Verdict.ExtraBps)
 		}
-		agree := 0
-		for _, x := range c.Confirms {
-			if x.Agrees {
-				agree++
-			}
-		}
+		still, n, _ := Standing(c.ID)
 		b.WriteString("| [" + strconv.Itoa(c.ID) + "](" + realmPath + ":case/" + strconv.Itoa(c.ID) + ") | " + c.Product + " | " +
 			c.Shop + ", " + c.City + " | " + kindLabel(c.Verdict.Kind) + " | " + extra + " | " +
-			strconv.Itoa(agree) + " of " + strconv.Itoa(len(c.Confirms)) + " |\n")
+			standingShort(c.Verdict.IsTrap(), still, n) + " |\n")
 		return false
 	})
 	return b.String()
@@ -427,4 +435,55 @@ func totalPolls() int {
 		n += e.Polls
 	}
 	return n
+}
+
+func standingText(filedTrap bool, still, n int) string {
+	if n == 0 {
+		return "No later readings yet."
+	}
+	if filedTrap {
+		return "Still a trap in " + strconv.Itoa(still) + " of " + strconv.Itoa(n) + " later readings."
+	}
+	return "Turned into a trap in " + strconv.Itoa(still) + " of " + strconv.Itoa(n) + " later readings."
+}
+
+func standingShort(filedTrap bool, still, n int) string {
+	if n == 0 {
+		return "none yet"
+	}
+	return strconv.Itoa(still) + " of " + strconv.Itoa(n) + " still trap"
+}
+
+func bountySection(c *Case) string {
+	var b strings.Builder
+	id := strconv.Itoa(c.ID)
+	b.WriteString("## Bounty\n\n")
+	if c.Funded == 0 && len(c.Payments) == 0 {
+		b.WriteString("Nothing behind this case yet. ")
+	} else {
+		b.WriteString("**" + gnot(c.Bounty) + " held** for people who go back to the shelf (" + gnot(c.Funded) + " funded")
+		if len(c.Payments) > 0 {
+			b.WriteString(", " + strconv.Itoa(len(c.Payments)) + " rewards paid")
+		}
+		b.WriteString(").\n\n")
+		if len(c.Payments) > 0 {
+			b.WriteString("| Paid to | Amount | Block |\n|---|---|---|\n")
+			for _, p := range c.Payments {
+				b.WriteString("| `" + p.To.String() + "` | " + gnot(p.Amount) + " | " + strconv.FormatInt(p.Height, 10) + " |\n")
+			}
+			b.WriteString("\n")
+		}
+	}
+	b.WriteString("Put coins behind it: [fund with 1 GNOT]($help&func=Fund&id=" + id + "&.send=1000000ugnot) · " +
+		"[fund with 5 GNOT]($help&func=Fund&id=" + id + "&.send=5000000ugnot). The coins sit in this realm, counted per case. " +
+		"Only the filer can pay them out, and only to an address that confirmed the case. " +
+		"If the case goes quiet for " + strconv.FormatInt(reclaimBlocks, 10) + " blocks, each funder can [reclaim]($help&func=Reclaim&id=" + id + ") their unspent share.\n\n")
+	if len(c.Confirms) > 0 && c.Bounty > 0 {
+		b.WriteString("Filer: reward a confirmer (amount in ugnot, 1 GNOT = 1000000):\n\n<gno-form exec=\"Reward\">\n")
+		b.WriteString(`<gno-input name="id" type="number" placeholder="Case number" value="` + id + `" readonly="true" />` + "\n")
+		b.WriteString(input("to", "text", "Confirmer address", c.Confirms[len(c.Confirms)-1].By.String()))
+		b.WriteString(input("amount", "number", "Amount in ugnot", ""))
+		b.WriteString("</gno-form>\n\n")
+	}
+	return b.String()
 }

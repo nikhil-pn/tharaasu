@@ -16,11 +16,11 @@ import (
 
 	"gno.land/p/g10maemtvm2pzr6c78q8zdpk45uxy9kgcmlwy3uh/chart/v0"
 	"gno.land/p/moul/realmpath/v0"
-	"gno.land/r/g10maemtvm2pzr6c78q8zdpk45uxy9kgcmlwy3uh/tharaasu"
+	"gno.land/r/g10maemtvm2pzr6c78q8zdpk45uxy9kgcmlwy3uh/tharaasu/v2"
 )
 
 const (
-	self      = "/r/g10maemtvm2pzr6c78q8zdpk45uxy9kgcmlwy3uh/charts"
+	self      = "/r/g10maemtvm2pzr6c78q8zdpk45uxy9kgcmlwy3uh/charts/v2"
 	pkg       = "gno.land/p/g10maemtvm2pzr6c78q8zdpk45uxy9kgcmlwy3uh/chart/v0"
 	maxPoints = 60
 	maxAbs    = 1_000_000_000_000
@@ -93,7 +93,7 @@ func manual() string {
 	b.WriteString("- [Bars](" + self + ":bars?labels=tea,coffee,water&v=12,30,55)\n")
 	b.WriteString("- [Sparkline](" + self + ":spark?v=5,3,6,9,8,11)\n\n")
 	b.WriteString("- [Live from another realm](" + self + ":tharaasu): this realm imports Tharaasu and charts its cases\n\n")
-	b.WriteString("## Used by\n\n- [Tharaasu](/r/g10maemtvm2pzr6c78q8zdpk45uxy9kgcmlwy3uh/tharaasu), a court for supermarket pack traps.\n\n")
+	b.WriteString("## Used by\n\n- [Tharaasu](/r/g10maemtvm2pzr6c78q8zdpk45uxy9kgcmlwy3uh/tharaasu/v2), a court for supermarket pack traps.\n\n")
 	b.WriteString("Limits: up to " + strconv.Itoa(maxPoints) + " points per series here; render cost grows with points, so keep pages to a few dozen charts.\n")
 	return b.String()
 }
@@ -180,5 +180,5 @@ func tharaasuPage() string {
 	}}.Render("extra cost per unit of the big pack, per trap case")
 	return "# Tharaasu traps\n\n[chart manual](" + self + ") / tharaasu\n\n" + body +
 		"**How much more per unit the big pack cost**, " + strconv.Itoa(len(vals)) + " of " + strconv.Itoa(n) + " cases:\n\n" + img +
-		"\n\n```go\nimport \"gno.land/r/g10maemtvm2pzr6c78q8zdpk45uxy9kgcmlwy3uh/tharaasu\"\n\nkind, extraBps, ok := tharaasu.GetVerdict(id)\n```\n"
+		"\n\n```go\nimport \"gno.land/r/g10maemtvm2pzr6c78q8zdpk45uxy9kgcmlwy3uh/tharaasu/v2\"\n\nkind, extraBps, ok := tharaasu.GetVerdict(id)\n```\n"
 }
