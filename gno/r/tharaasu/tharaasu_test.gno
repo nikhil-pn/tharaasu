@@ -121,10 +121,10 @@ func TestBounty(cur realm, t *testing.T) {
 	// Code callers cannot fund; users must attach enough ugnot.
 	testing.SetRealm(testing.NewUserRealm(dave))
 	testing.SetOriginSend(chain.NewCoins(chain.NewCoin("ugnot", 10)))
-	uassert.AbortsContains(t, cur, "send at least", func() { Fund(cross(cur), id) })
+	uassert.AbortsContains(t, cur, "send between", func() { Fund(cross(cur), id) })
 	testing.SetOriginSend(chain.NewCoins(chain.NewCoin("ugnot", 3_000_000)))
 	Fund(cross(cur), id)
-	testing.IssueCoins(chain.PackageAddress("gno.land/r/g10maemtvm2pzr6c78q8zdpk45uxy9kgcmlwy3uh/tharaasu/v2"), chain.NewCoins(chain.NewCoin("ugnot", 3_000_000)))
+	testing.IssueCoins(chain.PackageAddress("gno.land/r/g10maemtvm2pzr6c78q8zdpk45uxy9kgcmlwy3uh/tharaasu/v3"), chain.NewCoins(chain.NewCoin("ugnot", 3_000_000)))
 	if Bounty(id) != 3_000_000 {
 		t.Fatalf("bounty %d", Bounty(id))
 	}
@@ -151,6 +151,21 @@ func TestBounty(cur realm, t *testing.T) {
 	for _, want := range []string{"## Bounty", "1 GNOT", "func=Fund&id=" + itoa(id)} {
 		if !strings.Contains(page, want) {
 			t.Fatalf("case page lacks %q:\n%s", want, page)
+		}
+	}
+}
+
+func TestShelfRejectsBadInput(t *testing.T) {
+	for q, want := range map[string]string{
+		"shelf?sizes=100,200&prices=1,3&cur=[X](https://evil.example)": "3-letter code",
+		"shelf?sizes=0,0&prices=1,1":                                    "between 1 and",
+		"shelf?sizes=5,5&prices=1,2":                                    "same size",
+		"shelf?unit=<b>x</b>&sizes=5,6&prices=1,2":                      "Unit must be",
+		"shelf?sizes=-5,6&prices=1,2":                                   "between 1 and",
+	} {
+		p := Render(q)
+		if !strings.Contains(p, want) || strings.Contains(p, "evil.example)") {
+			t.Fatalf("%s:\n%s", q, p)
 		}
 	}
 }

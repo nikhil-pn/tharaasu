@@ -19,6 +19,9 @@ func shelf(unit, sizes, prices, currency string) string {
 	if unit == "" {
 		unit = unitprice.Gram
 	}
+	if currency != "" && (len(currency) != 3 || !isLetters(currency)) {
+		return b.String() + "Currency must be a 3-letter code such as INR, USD or EUR.\n\n" + shelfForm(unit, "", "", "")
+	}
 	sym := symbol(strings.ToUpper(currency))
 	packs, msg := parseShelf(unit, sizes, prices)
 	if msg != "" {
@@ -117,11 +120,24 @@ func parseShelf(unit, sizes, prices string) ([]unitprice.Pack, string) {
 		}
 		packs = append(packs, unitprice.Pack{Size: n, Unit: unit, Price: pr})
 	}
-	// Judge validates sizes, prices and the unit.
-	for i := 1; i < len(packs); i++ {
-		if packs[i].Size == packs[0].Size {
-			continue
+	if unit != unitprice.Gram && unit != unitprice.Millilitre && unit != unitprice.Piece {
+		return nil, "Unit must be g, ml or pc."
+	}
+	seen := map[int64]bool{}
+	for _, p := range packs {
+		if p.Size <= 0 || p.Size > 10_000_000 {
+			return nil, "Each size must be between 1 and 10,000,000."
 		}
+		if p.Price <= 0 {
+			return nil, "Each price must be above zero."
+		}
+		if seen[p.Size] {
+			return nil, "Two packs have the same size; give each size once."
+		}
+		seen[p.Size] = true
+	}
+	// Judge validates every pair too.
+	for i := 1; i < len(packs); i++ {
 		if _, err := unitprice.Judge(packs[0], packs[i]); err != nil {
 			return nil, "**Cannot judge:** " + strings.TrimPrefix(err.Error(), "unitprice: ")
 		}

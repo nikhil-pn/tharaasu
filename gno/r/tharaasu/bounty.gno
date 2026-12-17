@@ -19,6 +19,7 @@ import (
 const (
 	denom         = "ugnot"
 	minFund       = 100_000      // 0.1 GNOT
+	maxFund       = 100_000_000  // 100 GNOT a deposit; with 50 deposits a case the reclaim maths stays far inside int64
 	reclaimBlocks = int64(50000) // about three days of quiet before a funder may reclaim
 )
 
@@ -44,8 +45,8 @@ func Fund(cur realm, id int) {
 		panic("fund directly from a user account")
 	}
 	amt := unsafe.OriginSend().AmountOf(denom)
-	if amt < minFund {
-		panic("send at least " + strconv.FormatInt(minFund, 10) + denom + " with the call")
+	if amt < minFund || amt > maxFund {
+		panic("send between " + strconv.FormatInt(minFund, 10) + " and " + strconv.FormatInt(maxFund, 10) + denom + " with the call")
 	}
 	c := mustCase(id)
 	if len(c.Fundings) >= 50 {
@@ -55,6 +56,7 @@ func Fund(cur realm, id int) {
 	c.Fundings = append(c.Fundings, Funding{By: by, Amount: amt, Height: runtime.ChainHeight()})
 	c.Bounty += amt
 	c.Funded += amt
+	c.Pool += amt
 	c.LastActive = runtime.ChainHeight()
 	chain.Emit("BountyFunded", "id", strconv.Itoa(id), "amount", strconv.FormatInt(amt, 10), "bounty", strconv.FormatInt(c.Bounty, 10))
 }
@@ -79,8 +81,10 @@ func Reward(cur realm, id int, to address, amount int64) {
 		panic("amount must be between 1 and the bounty, " + strconv.FormatInt(c.Bounty, 10) + denom)
 	}
 	c.Bounty -= amount
+	if len(c.Payments) >= 100 {
+		panic("case " + strconv.Itoa(id) + " has paid enough rewards")
+	}
 	c.Payments = append(c.Payments, Payment{To: to, Amount: amount, Height: runtime.ChainHeight()})
-	c.LastActive = runtime.ChainHeight()
 	banker.NewBanker(banker.BankerTypeRealmSend, cur).SendCoins(cur.Address(), to, ugnot(amount))
 	chain.Emit("BountyPaid", "id", strconv.Itoa(id), "to", to.String(), "amount", strconv.FormatInt(amount, 10))
 }
@@ -100,9 +104,9 @@ func Reclaim(cur realm, id int) {
 			continue
 		}
 		// Unspent share, proportional to what this deposit added.
-		share := f.Amount * c.Bounty / c.Funded
+		share := f.Amount * c.Bounty / c.Pool // at most 1e8 * 5e9: no overflow
 		c.Bounty -= share
-		c.Funded -= f.Amount // keeps the other funders' shares exact
+		c.Pool -= f.Amount // keeps the other funders' shares exact
 		total += share
 		f.Refunded = true
 	}

@@ -49,7 +49,8 @@ type Case struct {
 
 	Bounty     int64 // unspent ugnot held for this case
 	Funded     int64 // all ugnot ever added
-	LastActive int64 // block of the last fund, confirm or reward
+	Pool       int64 // deposits not yet reclaimed: the base for each funder's share
+	LastActive int64 // block of the last fund or confirmation
 	Fundings   []Funding
 	Payments   []Payment
 }

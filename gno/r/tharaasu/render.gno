@@ -10,7 +10,7 @@ import (
 )
 
 const (
-	realmPath = "/r/g10maemtvm2pzr6c78q8zdpk45uxy9kgcmlwy3uh/tharaasu/v2"
+	realmPath = "/r/g10maemtvm2pzr6c78q8zdpk45uxy9kgcmlwy3uh/tharaasu/v3"
 	rulePath  = "/p/g10maemtvm2pzr6c78q8zdpk45uxy9kgcmlwy3uh/unitprice/v0$source&file=unitprice.gno"
 	ruleLine  = "#L67" // func Judge in unitprice.gno: update if that file changes
 	pageSize  = 20
@@ -63,7 +63,7 @@ func home() string {
 			"[See case 1](" + realmPath + ":case/1) · [all evidence](" + realmPath + ":evidence)\n\n")
 	}
 
-	b.WriteString("**" + strconv.Itoa(cases.Size()) + " cases on record · " + strconv.Itoa(totalConfirms()) + " confirmations · built from " +
+	b.WriteString("**" + strconv.Itoa(cases.Size()) + " cases on record · " + plural(totalConfirms(), "confirmation") + " · built from " +
 		strconv.Itoa(totalPolls()) + " real price checks**\n\n")
 	b.WriteString("## Weigh a pack, or a whole shelf\n\n")
 	b.WriteString("Standing in a shop with four sizes of the same rice? [Rank the whole shelf](" + realmPath + ":shelf?unit=g&sizes=1000,5000,10000,25000&prices=92,455,930,2380) by price per kg, and see every trap on it.\n\n")
@@ -413,6 +413,9 @@ func symbol(code string) string {
 	case "GBP":
 		return "£"
 	}
+	if len(code) != 3 || !isLetters(code) {
+		return ""
+	}
 	return code + " "
 }
 
@@ -463,7 +466,7 @@ func bountySection(c *Case) string {
 	} else {
 		b.WriteString("**" + gnot(c.Bounty) + " held** for people who go back to the shelf (" + gnot(c.Funded) + " funded")
 		if len(c.Payments) > 0 {
-			b.WriteString(", " + strconv.Itoa(len(c.Payments)) + " rewards paid")
+			b.WriteString(", " + plural(len(c.Payments), "reward") + " paid")
 		}
 		b.WriteString(").\n\n")
 		if len(c.Payments) > 0 {
@@ -474,9 +477,9 @@ func bountySection(c *Case) string {
 			b.WriteString("\n")
 		}
 	}
-	b.WriteString("Put coins behind it: [fund with 1 GNOT]($help&func=Fund&id=" + id + "&.send=1000000ugnot) · " +
+	b.WriteString("Put coins behind it (0.1 to 100 GNOT a deposit): [fund with 1 GNOT]($help&func=Fund&id=" + id + "&.send=1000000ugnot) · " +
 		"[fund with 5 GNOT]($help&func=Fund&id=" + id + "&.send=5000000ugnot). The coins sit in this realm, counted per case. " +
-		"Only the filer can pay them out, and only to an address that confirmed the case. " +
+		"Only the filer can pay them out, and only to an address that confirmed the case: **you are trusting the filer**, so fund cases whose filer you trust. Rewards do not delay reclaim. " +
 		"If the case goes quiet for " + strconv.FormatInt(reclaimBlocks, 10) + " blocks, each funder can [reclaim]($help&func=Reclaim&id=" + id + ") their unspent share.\n\n")
 	if len(c.Confirms) > 0 && c.Bounty > 0 {
 		b.WriteString("Filer: reward a confirmer (amount in ugnot, 1 GNOT = 1000000):\n\n<gno-form exec=\"Reward\">\n")
@@ -486,4 +489,11 @@ func bountySection(c *Case) string {
 		b.WriteString("</gno-form>\n\n")
 	}
 	return b.String()
+}
+
+func plural(n int, w string) string {
+	if n == 1 {
+		return "1 " + w
+	}
+	return strconv.Itoa(n) + " " + w + "s"
 }
