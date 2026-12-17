@@ -13,16 +13,16 @@ pure function anyone can read on chain, and every case is a permanent, numbered 
 - **Put coins behind a case.** Anyone can fund a GNOT bounty on a case; the filer pays it to people who went back and confirmed it; funders can reclaim the unspent share once the case goes quiet.
 - **Shops board**: every shop with a case, most traps first.
 
-> **Live on the Onyx testnet:** [onyx.testnets.gno.land/r/g10maemtvm2pzr6c78q8zdpk45uxy9kgcmlwy3uh/tharaasu/v2](https://onyx.testnets.gno.land/r/g10maemtvm2pzr6c78q8zdpk45uxy9kgcmlwy3uh/tharaasu/v2)
+> **Live on the Onyx testnet:** [onyx.testnets.gno.land/r/g10maemtvm2pzr6c78q8zdpk45uxy9kgcmlwy3uh/tharaasu/v3](https://onyx.testnets.gno.land/r/g10maemtvm2pzr6c78q8zdpk45uxy9kgcmlwy3uh/tharaasu/v3)
 >
-> One click to a verdict: [rank a shelf of rice](https://onyx.testnets.gno.land/r/g10maemtvm2pzr6c78q8zdpk45uxy9kgcmlwy3uh/tharaasu/v2:shelf?unit=g&sizes=1000,5000,10000,25000&prices=92,455,930,2380) · [weigh two packs](https://onyx.testnets.gno.land/r/g10maemtvm2pzr6c78q8zdpk45uxy9kgcmlwy3uh/tharaasu/v2:weigh?unit=g&as=500&ap=269&bs=900&bp=538) · [case 1](https://onyx.testnets.gno.land/r/g10maemtvm2pzr6c78q8zdpk45uxy9kgcmlwy3uh/tharaasu/v2:case/1) · [evidence](https://onyx.testnets.gno.land/r/g10maemtvm2pzr6c78q8zdpk45uxy9kgcmlwy3uh/tharaasu/v2:evidence) · [the rule](https://onyx.testnets.gno.land/r/g10maemtvm2pzr6c78q8zdpk45uxy9kgcmlwy3uh/tharaasu/v2:rules) · [another realm reading Tharaasu](https://onyx.testnets.gno.land/r/g10maemtvm2pzr6c78q8zdpk45uxy9kgcmlwy3uh/charts/v2:tharaasu)
+> One click to a verdict: [rank a shelf of rice](https://onyx.testnets.gno.land/r/g10maemtvm2pzr6c78q8zdpk45uxy9kgcmlwy3uh/tharaasu/v3:shelf?unit=g&sizes=1000,5000,10000,25000&prices=92,455,930,2380) · [weigh two packs](https://onyx.testnets.gno.land/r/g10maemtvm2pzr6c78q8zdpk45uxy9kgcmlwy3uh/tharaasu/v3:weigh?unit=g&as=500&ap=269&bs=900&bp=538) · [case 1](https://onyx.testnets.gno.land/r/g10maemtvm2pzr6c78q8zdpk45uxy9kgcmlwy3uh/tharaasu/v3:case/1) · [evidence](https://onyx.testnets.gno.land/r/g10maemtvm2pzr6c78q8zdpk45uxy9kgcmlwy3uh/tharaasu/v3:evidence) · [the rule](https://onyx.testnets.gno.land/r/g10maemtvm2pzr6c78q8zdpk45uxy9kgcmlwy3uh/tharaasu/v3:rules) · [another realm reading Tharaasu](https://onyx.testnets.gno.land/r/g10maemtvm2pzr6c78q8zdpk45uxy9kgcmlwy3uh/charts/v3:tharaasu)
 
 ![Case 1 on gnoweb: the scale, the verdict and both packs](docs/images/case1.png)
 
 ## Why
 
 From 16 Jul to 10 Nov 2026 I tracked chicken and egg prices on three Indian grocery apps (Zepto, Blinkit, Swiggy Instamart)
-in Kochi every 30 minutes: 215 products and 620,000 readings. Comparing two pack sizes read in the **same minute, both in stock,
+in Kochi every 30 minutes: 215 products and 620,000 raw readings. Of those, 13,573 are paired checks (two sizes of one product, same minute, both in stock); the realm stores those. Comparing two pack sizes read in the **same minute, both in stock,
 at the price you actually pay**:
 
 - 19 of 44 pack pairs were a trap at least once.
@@ -39,9 +39,10 @@ The five clearest pairs are opened as cases 1 to 5, with weekly charts of what e
 |---|---|
 | `p/…/unitprice/v0` | The rule. `Judge(a, b Pack) (Verdict, error)` compares two packs with exact integer cross-multiplication (`bigPrice × smallSize > smallPrice × bigSize`), so there's no division and no rounding in the verdict. The selling price decides trap or fair; MRP, when given, says **structural** (dearer even at MRP) or **promo** (a discount on the small pack caused it). It also has money parsing (`"45.50"` → 4550) and formatting. |
 | `p/…/chart/v0` | Integer-only SVG charts on `p/nt/svg/v0`: multi-series `Line` with gaps, horizontal `Bars`, and `Sparkline`. Every label is escaped. Reusable by any realm. |
-| `r/…/tharaasu/v2` | The court (current). Adds re-judged confirmations (`Standing`), the shelf ranker, the shops board (`ShopStats`) and per-case GNOT bounties (`Fund`, `Reward`, `Reclaim`, `Bounty`). |
+| `r/…/tharaasu/v3` | The court (current). Adds re-judged confirmations (`Standing`), the shelf ranker, the shops board (`ShopStats`) and per-case GNOT bounties (`Fund`, `Reward`, `Reclaim`, `Bounty`). |
+| `r/…/tharaasu/v2` | v2, kept live and unchanged; v3 fixes its shelf input checks and bounty accounting. |
 | `r/…/tharaasu` | v1, kept live and unchanged: realms on gno.land are immutable, so upgrades ship as a new path. `File`, `Confirm`, `GetVerdict` (readable by other realms), `Count`; pages for home, weigh, cases, case, evidence and rules. Each verdict links to the exact source line of `Judge`. |
-| `r/…/charts/v2` | Manual and playground for the chart package, plus `:tharaasu`, a page that imports the court and charts every trap case at render time. |
+| `r/…/charts/v3` | Manual and playground for the chart package, plus `:tharaasu`, a page that imports the court and charts every trap case at render time. |
 | `r/…/charts` | v1 of the manual and playground for the chart package. Charts are drawn from numbers in the URL, such as `:line?a=3,5,4,8`. |
 
 `…` = `g10maemtvm2pzr6c78q8zdpk45uxy9kgcmlwy3uh`
@@ -50,9 +51,9 @@ The five clearest pairs are opened as cases 1 to 5, with weekly charts of what e
 
 | Step | What happened | Tx |
 |---|---|---|
-| Confirm | A second address re-read case 1 from the archive (16 Sep 2026 05:36: ₹244 for 1 kg, ₹399 for 1.5 kg). The rule ran again: **still a trap, +9.01%**. | `Lylh+ksjyU9+IS6IRtvMXfwKt//xkfuYzAPfrYpxFfM=` |
-| Fund | 2 GNOT put behind case 1 (`BountyFunded`). | `RaqorEjlZrCoU8vnhrePEIUHlYJGklMb0bb4cZNvRLc=` |
-| Reward | The filer paid 1 GNOT from the case's bounty to the confirmer (`BountyPaid`, coins moved by the realm's banker). | `3x8D8GPDuwtJH8VQRATxreo9zdadTruJYI63t5epFD4=` |
+| Confirm | A second address re-read case 1 from the archive (16 Sep 2026 05:36: ₹244 for 1 kg, ₹399 for 1.5 kg). The rule ran again: **still a trap, +9.01%**. | `G2w4XDTOoAo37rYoJQ0GJ46vycRrClE3aTAnqOWdyDc=` |
+| Fund | 2 GNOT put behind case 1 (`BountyFunded`). | `ZlumEVxnI+sEHEPTXAP3NFfdmBA5bIjq2uzCzM/haMk=` |
+| Reward | The filer paid 1 GNOT from the case's bounty to the confirmer (`BountyPaid`, coins moved by the realm's banker). | `JXFYP/pJ2V3eibGoE96x1qpBpLKWBf768GRbQJim8js=` |
 
 Both addresses are the builder's test wallets; they show the flow works, not adoption.
 
@@ -63,7 +64,7 @@ Both addresses are the builder's test wallets; they show the flow works, not ado
 ```go
 import (
 	"gno.land/p/g10maemtvm2pzr6c78q8zdpk45uxy9kgcmlwy3uh/unitprice/v0"
-	"gno.land/r/g10maemtvm2pzr6c78q8zdpk45uxy9kgcmlwy3uh/tharaasu/v2"
+	"gno.land/r/g10maemtvm2pzr6c78q8zdpk45uxy9kgcmlwy3uh/tharaasu/v3"
 )
 
 v, err := unitprice.Judge(
@@ -76,7 +77,7 @@ held := tharaasu.Bounty(1)                     // ugnot behind case 1
 shops := tharaasu.ShopStats()
 ```
 
-[`r/…/charts/v2:tharaasu`](https://onyx.testnets.gno.land/r/g10maemtvm2pzr6c78q8zdpk45uxy9kgcmlwy3uh/charts/v2:tharaasu) does exactly this live: it imports the Tharaasu realm and charts every trap case.
+[`r/…/charts/v3:tharaasu`](https://onyx.testnets.gno.land/r/g10maemtvm2pzr6c78q8zdpk45uxy9kgcmlwy3uh/charts/v3:tharaasu) does exactly this live: it imports the Tharaasu realm and charts every trap case.
 
 ![Another realm charting Tharaasu's cases](docs/images/cross-realm.png)
 
