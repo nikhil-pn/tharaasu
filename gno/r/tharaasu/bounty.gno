@@ -81,7 +81,7 @@ func Reward(cur realm, id int, to address, amount int64) {
 	c.Bounty -= amount
 	c.Payments = append(c.Payments, Payment{To: to, Amount: amount, Height: runtime.ChainHeight()})
 	c.LastActive = runtime.ChainHeight()
-	send(cur, to, amount)
+	banker.NewBanker(banker.BankerTypeRealmSend, cur).SendCoins(cur.Address(), to, ugnot(amount))
 	chain.Emit("BountyPaid", "id", strconv.Itoa(id), "to", to.String(), "amount", strconv.FormatInt(amount, 10))
 }
 
@@ -109,14 +109,11 @@ func Reclaim(cur realm, id int) {
 	if total == 0 {
 		panic("nothing to reclaim for this address")
 	}
-	send(cur, by, total)
+	banker.NewBanker(banker.BankerTypeRealmSend, cur).SendCoins(cur.Address(), by, ugnot(total))
 	chain.Emit("BountyReclaimed", "id", strconv.Itoa(id), "to", by.String(), "amount", strconv.FormatInt(total, 10))
 }
 
-func send(rlm realm, to address, amount int64) {
-	b := banker.NewBanker(banker.BankerTypeRealmSend, rlm)
-	b.SendCoins(rlm.Address(), to, chain.Coins{chain.NewCoin(denom, amount)})
-}
+func ugnot(n int64) chain.Coins { return chain.Coins{chain.NewCoin(denom, n)} }
 
 // Bounty is the unspent ugnot behind case id, readable by other realms.
 func Bounty(id int) int64 {
