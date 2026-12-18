@@ -2,6 +2,8 @@
 
 **The bigger pack is not always the better deal.**
 
+**Demo video (93 s):** https://youtu.be/e1O_8lvheuw · **Live realm (Onyx testnet):** https://onyx.testnets.gno.land/r/g10maemtvm2pzr6c78q8zdpk45uxy9kgcmlwy3uh/tharaasu/v3
+
 Tharaasu (Malayalam for *weighing scale*) is a public court for **pack traps**: the big pack that costs more per gram than
 the small one. It runs entirely on [gno.land](https://gno.land). The website is the realm's `Render`, the verdict is a short
 pure function anyone can read on chain, and every case is a permanent, numbered record.
